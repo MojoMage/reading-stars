@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#2fb4ff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Reading Stars">
+  <title>Reading Stars</title>
+  <meta name="description" content="A talking, listening ABC and reading game for children aged 4 to 6.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%232fb4ff'/%3E%3Cpath d='M50 14l10.6 22.6 24.8 3-18.2 17 4.8 24.5L50 69l-22 12.1 4.800-24.5-18.200-17 24.800-3z' fill='%23ffd23f' stroke='%231b2145' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body data-theme="home" data-player="" data-screen="home" data-mode="tap">
+
+  <div id="backdrop" aria-hidden="true">
+    <div class="bd-art"></div>
+    <div id="floaters"></div>
+  </div>
+
+  <main id="app">
+
+    <!-- ============================== Who is playing -->
+    <section id="home" class="screen is-on" aria-labelledby="logo">
+      <header class="home-head">
+        <h1 class="logo" id="logo" aria-label="Reading Stars"></h1>
+        <p class="home-sub">Who is playing today?</p>
+      </header>
+      <div class="cards" id="player-cards"></div>
+      <p class="home-note">
+        Grown-ups: this game talks and listens. Turn the sound up and say yes when the browser asks for the microphone.
+        <button type="button" class="linkish" id="btn-about">How it works</button>
+      </p>
+    </section>
+
+    <!-- ============================== Sound check -->
+    <section id="check" class="screen" aria-label="Sound check">
+      <button type="button" class="btn-round btn-corner" id="check-back" aria-label="Back to players">←</button>
+      <div class="check-body">
+        <ol class="check-steps" aria-label="Sound check steps">
+          <li data-step="speaker"><span>🔊</span>Listen</li>
+          <li data-step="mic"><span>🎤</span>Say hello</li>
+          <li data-step="voice"><span>💬</span>Warm up</li>
+        </ol>
+        <div class="check-talk">
+          <div class="buddy buddy-big" id="check-buddy"></div>
+          <div class="bubble"><p class="bubble-text" aria-live="polite"></p></div>
+        </div>
+        <button type="button" class="mic-big" id="check-mic" data-state="wait" aria-label="Turn on the microphone">
+          <span class="mic-ring"></span><span class="mic-icon">🎤</span>
+        </button>
+        <div class="check-word" id="check-word" hidden></div>
+        <p class="heard" id="check-heard"></p>
+        <p class="check-note" id="check-note"></p>
+        <div class="check-actions" id="check-actions" hidden>
+          <button type="button" class="btn-big" id="check-retry">Try again</button>
+          <button type="button" class="btn-chip" id="check-taps">Play with taps instead</button>
+        </div>
+        <button type="button" class="linkish" id="check-skip">Skip the sound check</button>
+      </div>
+    </section>
+
+    <!-- ============================== Map -->
+    <section id="map" class="screen" aria-label="Choose a stage">
+      <header class="map-head">
+        <button type="button" class="btn-round" id="map-home" aria-label="Change player">←</button>
+        <div class="map-who">
+          <span class="buddy" id="map-buddy"></span>
+          <div>
+            <h2 id="map-name"></h2>
+            <p id="map-stats"></p>
+          </div>
+        </div>
+        <span class="map-mode" id="map-mode"></span>
+        <button type="button" class="btn-chip" id="map-stickers">Stickers</button>
+        <button type="button" class="btn-chip btn-hold" id="map-parent" aria-label="Grown-ups: press and hold to open settings">
+          <span class="hold-fill"></span><span class="hold-label">Grown-ups</span>
+        </button>
+      </header>
+      <p class="map-banner" id="map-banner" hidden></p>
+      <div class="map-list" id="map-list"></div>
+      <footer class="map-foot">
+        <button type="button" class="btn-big btn-play" id="map-play"><span class="play-tri">▶</span><span id="map-play-label">Play</span></button>
+      </footer>
+    </section>
+
+    <!-- ============================== Play -->
+    <section id="play" class="screen" aria-label="Game">
+      <header class="hud">
+        <button type="button" class="btn-round" id="play-exit" aria-label="Stop and go back to the map">✕</button>
+        <div class="track" id="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="track-road"><div class="track-fill"></div></div>
+          <span class="track-goal" id="track-goal"></span>
+          <span class="track-runner" id="track-runner"></span>
+        </div>
+        <div class="hud-count" id="hud-count"></div>
+      </header>
+
+      <div class="stage">
+        <div class="sheet" id="sheet"></div>
+      </div>
+
+      <footer class="dock">
+        <div class="dock-talk">
+          <span class="buddy" id="play-buddy"></span>
+          <div class="bubble"><p class="bubble-text" aria-live="polite"></p></div>
+        </div>
+        <div class="dock-ctl">
+          <div class="mic" id="mic" data-state="off" aria-hidden="true"><span class="mic-ring"></span><span class="mic-icon">🎤</span></div>
+          <button type="button" class="btn-round btn-hear" id="btn-hear" aria-label="Hear the word" hidden>👂</button>
+          <button type="button" class="btn-assist" id="btn-assist" aria-label="I said it" hidden>👍</button>
+        </div>
+        <p class="heard" id="play-heard"></p>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ============================== Reward -->
+  <div id="reward" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="reward-title">
+    <div class="card reward-card">
+      <h2 id="reward-title"></h2>
+      <div class="reward-stars" id="reward-stars" aria-hidden="true"></div>
+      <div class="reward-sticker" id="reward-sticker"></div>
+      <p class="reward-msg" id="reward-msg"></p>
+      <p class="reward-break" id="reward-break" hidden></p>
+      <div class="reward-actions">
+        <button type="button" class="btn-big btn-play" id="reward-next"><span class="play-tri">▶</span><span id="reward-next-label">Keep going</span></button>
+        <div class="reward-more">
+          <button type="button" class="btn-chip" id="reward-again">Play this again</button>
+          <button type="button" class="btn-chip" id="reward-map">Map</button>
+          <button type="button" class="btn-chip" id="reward-done">All done for now</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================== Stickers -->
+  <div id="stickers" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="stickers-title">
+    <div class="card">
+      <h2 id="stickers-title">Sticker book</h2>
+      <div class="sticker-grid" id="sticker-grid"></div>
+      <button type="button" class="btn-big" data-close>Close</button>
+    </div>
+  </div>
+
+  <!-- ============================== Grown-ups -->
+  <div id="parent" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="parent-title">
+    <div class="card parent-card">
+      <h2 id="parent-title">Grown-ups</h2>
+
+      <div class="set">
+        <div class="set-text"><h3>Where to start</h3><p>Open every stage so you can start anywhere on the map.</p></div>
+        <label class="switch"><input type="checkbox" id="set-openall"><span></span></label>
+      </div>
+
+      <div class="set set-col">
+        <div class="set-text"><h3>How the game listens</h3><p id="set-mode-now"></p></div>
+        <div class="seg" id="set-mode" role="radiogroup" aria-label="How the game listens">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="speech">Check words</button>
+          <button type="button" data-v="voice">Any voice</button>
+          <button type="button" data-v="tap">Taps only</button>
+        </div>
+      </div>
+
+      <div class="set set-col">
+        <div class="set-text"><h3>How strict</h3><p>Gentle accepts near misses like “wed” for red. Exact wants the word clearly.</p></div>
+        <div class="seg" id="set-strict" role="radiogroup" aria-label="How strict">
+          <button type="button" data-v="auto">Auto</button>
+          <button type="button" data-v="gentle">Gentle</button>
+          <button type="button" data-v="normal">Normal</button>
+          <button type="button" data-v="exact">Exact</button>
+        </div>
+      </div>
+
+      <div class="set">
+        <div class="set-text"><h3>Read each sentence back</h3><p>After the child reads a sentence, the game reads it smoothly.</p></div>
+        <label class="switch"><input type="checkbox" id="set-readback"><span></span></label>
+      </div>
+
+      <div class="set">
+        <div class="set-text"><h3>Music</h3><p>Plays on the map and at rewards, never while listening.</p></div>
+        <label class="switch"><input type="checkbox" id="set-music"><span></span></label>
+      </div>
+
+      <div class="set">
+        <div class="set-text"><h3>Say “zed” for Z</h3><p>Off says “zee”. Both are accepted from the child.</p></div>
+        <label class="switch"><input type="checkbox" id="set-zed"><span></span></label>
+      </div>
+
+      <div class="parent-actions">
+        <button type="button" class="btn-chip" id="set-check">Run the sound check again</button>
+        <button type="button" class="btn-chip btn-danger" id="set-reset">Reset progress</button>
+      </div>
+      <button type="button" class="btn-big" data-close>Done</button>
+    </div>
+  </div>
+
+  <!-- ============================== How it works -->
+  <div id="about" class="overlay" hidden role="dialog" aria-modal="true" aria-labelledby="about-title">
+    <div class="card about-card">
+      <h2 id="about-title">How it works</h2>
+      <ul class="about-list">
+        <li><b>Pick a player.</b> Zain meets letters and their sounds. Emaan and Hamza read short stories one word at a time.</li>
+        <li><b>Sound check.</b> The game says hello and listens for an answer, then tunes itself to that child's voice.</li>
+        <li><b>Read out loud.</b> The yellow word is the one to say. When the game hears it, the next word lights up.</li>
+        <li><b>Stuck?</b> Tap the yellow word or 👂 to hear it. Tap 👍 to move on if the game misses a word that was said well.</li>
+        <li><b>Short turns.</b> Each stage takes three to five minutes and ends with stars and a sticker.</li>
+        <li><b>Start anywhere.</b> On the map, press and hold “Grown-ups” to open every stage and change how the game listens.</li>
+      </ul>
+      <p class="about-fine">Works best in Chrome or Edge on a laptop or Android, and Safari on iPhone and iPad, in a quiet room. Where a browser cannot recognise words, the game listens for a voice or uses taps instead.</p>
+      <p class="about-fine">Privacy: recognising words is done by your browser's own speech service (Google's in Chrome, Apple's in Safari), which processes the audio online while the microphone is on. The game itself keeps only stars, stickers and settings, saved on this device.</p>
+      <button type="button" class="btn-big" data-close>Got it</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="js/match.js"></script>
+  <script src="js/content.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
