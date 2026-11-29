@@ -75,6 +75,8 @@ tests/            unit tests for matching + headless-Chrome play-throughs
 node tests/match.test.js                 # matching rules and every story sentence
 python3 -m http.server 8765 &            # then:
 node tests/e2e.js                        # full play-throughs with a simulated voice (needs Playwright)
+node tests/scenarios.js                  # silence, quitting mid-stage, switching players and modes, failures
+node tests/playtest.js                   # every player, 17 stages, 7 screen sizes; reports clipped or overlapping content
 ```
 
 ## Good to know

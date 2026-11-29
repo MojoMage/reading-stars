@@ -456,6 +456,7 @@
   }
 
   function showMap() {
+    lastStartKey = '';
     newRun();
     closeOverlay('reward'); stopConfetti();
     show('map'); setTheme('p-' + S.player.id);
@@ -625,7 +626,12 @@
     }
   }
 
+  var lastStart = 0, lastStartKey = '';
   async function startUnit(w, s) {
+    // A child hammering the button should start one stage, not several.
+    var now = Date.now(), key = w + ':' + s;
+    if (key === lastStartKey && now - lastStart < 400) return;
+    lastStart = now; lastStartKey = key;
     A.unlock();
     var p = S.player, pd = S.pd, world = worldsOf(p)[w], unit = world.units[s];
     if (w > pd.unlocked) { pd.unlocked = w; persist(); }
@@ -683,9 +689,10 @@
         }, 9000);
       }
       setAssist(function () { fin('tap'); });
-      micState(H.mode === 'tap' ? 'off' : 'on');
+      micState(H.mode === 'voice' ? 'on' : 'off');
       if (H.mode === 'tap') setBubble((o.tapHint || 'Say it out loud') + ', then tap 👍');
       H.listen({
+        onState: function (st) { if (!done && st === 'listening') micState('on'); },
         onInterim: function (toks, text) { sawSpeech = true; setHeard(text); if (check(toks)) fin('match'); },
         onFinal: function (alts, text) {
           sawSpeech = true;
@@ -1006,8 +1013,9 @@
         advance(pos + 1, null, vouched && !helped[pos] ? 'ok' : 'helped');
         segBase = pos; advancedThisSeg = false;
       });
-      micState(H.mode === 'tap' ? 'off' : 'on');
+      micState(H.mode === 'voice' ? 'on' : 'off');
       H.listen({
+        onState: function (st) { if (!done && st === 'listening') micState('on'); },
         onInterim: function (toks, text) { handle([toks], false, text); },
         onFinal: function (alts, text) { handle(alts, true, text); },
         onSegmentEnd: function () { segBase = pos; advancedThisSeg = false; },
