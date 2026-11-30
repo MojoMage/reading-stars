@@ -189,26 +189,59 @@
 
   /* ---------------------------------------------------------------- talking voice */
   var synth = ('speechSynthesis' in window && 'SpeechSynthesisUtterance' in window) ? window.speechSynthesis : null;
-  var voice = null, primed = false, ttsFails = 0, ttsBroken = false, current = null;
+  var voice = null, primed = false, ttsFails = 0, ttsBroken = false, current = null, voicesListener = null;
 
+  /* Choosing the narrator.
+   * The voice comes from the device, so quality varies a lot. We want a warm young British
+   * woman, and we score every English voice the device offers to find the closest thing:
+   * modern "natural" voices first, the robotic novelty voices never. */
+  var unusable = {};         // online voices that failed to start (for example with no internet)
+  var ROBOTIC = /^(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Junior|Kathy|Ralph|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+  var MALE = /\b(Daniel|Arthur|Oliver|George|Ryan|Thomas|Alfie|Elliot|Ethan|Noah|Oscar|Malcolm|Gordon|Aaron|Alex|Tom|Evan|Nathan|Guy|Eric|Brian|Andrew|Christopher|Roger|Steffan|David|Mark|James|Rishi|Male)\b/i;
+  var BRITISH_WOMEN = /\b(Sonia|Libby|Maisie|Bella|Hollie|Olivia|Abbi|Serena|Kate|Stephanie|Martha|Hazel|Susan|Emily|Amy|Emma)\b/i;
+
+  function scoreVoice(v) {
+    var name = String(v.name || ''), lang = String(v.lang || '').replace('_', '-');
+    if (!/^en(-|$)/i.test(lang) || ROBOTIC.test(name) || unusable[name]) return -1;
+    var gb = /^en-GB/i.test(lang), score = 0;
+    var natural = /natural|neural|premium|enhanced|siri/i.test(name);
+    var male = MALE.test(name) && !/female/i.test(name);
+    if (gb) score += 100;
+    else if (/^en-(IE|AU|NZ|ZA)/i.test(lang)) score += 25;      // closer in sound than American
+    if (natural) score += 60;
+    if (male) score -= 95;
+    if (gb && BRITISH_WOMEN.test(name)) score += 30;
+    if (/Microsoft (Sonia|Libby|Maisie).*(Online|Natural)/i.test(name)) score += 25;   // the warmest ones around
+    if (/Google UK English Female/i.test(name)) score += 45;
+    if (/female/i.test(name)) score += 15;
+    if (!gb && /Samantha|Karen|Moira|Tessa|Ava|Allison|Aria|Jenny|Zira|Google US English/i.test(name)) score += 10;
+    if (/compact/i.test(name)) score -= 10;
+    if (v.localService === false && !natural && !/Google/i.test(name)) score -= 5;
+    return score;
+  }
+
+  var wantedVoice = '';      // a name chosen by a grown-up, or '' for automatic
+  function englishVoices() {
+    var list = [];
+    try { list = (synth && synth.getVoices()) || []; } catch (e) {}
+    return list.map(function (v) { return { v: v, score: scoreVoice(v) }; })
+      .filter(function (x) { return x.score >= 0; })
+      .sort(function (a, b) { return b.score - a.score || String(a.v.name).localeCompare(String(b.v.name)); });
+  }
   function pickVoice() {
     if (!synth) return;
-    var list = [];
-    try { list = synth.getVoices() || []; } catch (e) {}
-    var en = list.filter(function (v) { return /^en([-_]|$)/i.test(v.lang || ''); });
-    if (!en.length) { voice = null; return; }
-    var prefer = [/Samantha/i, /Google US English/i, /Microsoft (Aria|Jenny|Ava|Emma)/i, /Microsoft Zira/i,
-      /Google UK English Female/i, /Karen|Moira|Tessa|Serena|Allison|Susan/i, /female/i];
-    for (var i = 0; i < prefer.length; i++) {
-      for (var k = 0; k < en.length; k++) if (prefer[i].test(en[k].name)) { voice = en[k]; return; }
+    var ranked = englishVoices();
+    voice = null;
+    if (!ranked.length) return;
+    if (wantedVoice) {
+      for (var i = 0; i < ranked.length; i++) if (ranked[i].v.name === wantedVoice) { voice = ranked[i].v; return; }
     }
-    var loc = (navigator.language || 'en-US').replace('_', '-').toLowerCase();
-    voice = en.filter(function (v) { return (v.lang || '').replace('_', '-').toLowerCase() === loc; })[0] ||
-      en.filter(function (v) { return /en[-_]US/i.test(v.lang); })[0] || en[0];
+    voice = ranked[0].v;
   }
   if (synth) {
+    var refresh = function () { pickVoice(); if (voicesListener) voicesListener(); };
     pickVoice();
-    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) { synth.onvoiceschanged = pickVoice; }
+    try { synth.addEventListener('voiceschanged', refresh); } catch (e) { synth.onvoiceschanged = refresh; }
   }
 
   function primeSpeech() {
@@ -223,13 +256,13 @@
    */
   function speak(text, o) {
     o = o || {};
-    var rate = o.rate || 0.95;
+    var rate = o.rate || 0.92;
     var estimate = Math.max(900, String(text).length * 70 / rate);
     return new Promise(function (resolve) {
       if (!synth || ttsBroken) { setTimeout(resolve, Math.min(estimate, 1600)); return; }
       var u = new SpeechSynthesisUtterance(String(text));
       if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'en-US'; }
-      u.rate = rate; u.pitch = o.pitch || 1.08; u.volume = 1;
+      u.rate = rate; u.pitch = o.pitch || 1.12; u.volume = 1;
       var done = false, started = false, tStart, tMax;
       function fin() {
         if (done) return;
@@ -243,7 +276,10 @@
       // If speech never starts, this device/browser has no working voice.
       tStart = setTimeout(function () {
         if (started || done) return;
-        if (++ttsFails >= 2) ttsBroken = true;
+        if (voice && voice.localService === false) {
+          // An online voice that will not start: drop it and carry on with one built into the device.
+          unusable[voice.name] = true; pickVoice();
+        } else if (++ttsFails >= 2) ttsBroken = true;
         try { synth.cancel(); } catch (e) {}
         fin();
       }, 4000);
@@ -272,6 +308,16 @@
     setMusic: function (on) { prefs.music = !!on; if (!on) { var w = seq.want; stopMusic(); seq.want = w; } else if (seq.want) startMusic(seq.want); },
     sleep: function () { hush(); if (ctx && ctx.state === 'running') { try { ctx.suspend(); } catch (e) {} } },
     wake: function () { if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } },
-    hasVoice: function () { return !!synth && !ttsBroken; }
+    hasVoice: function () { return !!synth && !ttsBroken; },
+    /** English voices on this device, best narrator first: [{ name, lang, natural }]. */
+    voices: function () {
+      return englishVoices().map(function (x) {
+        return { name: x.v.name, lang: x.v.lang, british: /^en[-_]GB/i.test(x.v.lang || ''), natural: /natural|neural|premium|enhanced|siri/i.test(x.v.name) };
+      });
+    },
+    voiceName: function () { return voice ? voice.name : ''; },
+    setVoice: function (name) { wantedVoice = name || ''; pickVoice(); },
+    onVoices: function (fn) { voicesListener = fn; },
+    _score: scoreVoice
   };
 })();

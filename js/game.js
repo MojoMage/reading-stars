@@ -535,10 +535,29 @@
     $('#set-readback').checked = !!st.readBack;
     $('#set-music').checked = !!st.music;
     $('#set-zed').checked = !!st.zed;
+    fillVoices();
     setSeg('set-mode', st.mode); setSeg('set-strict', st.strict);
     describeMode();
     var r = $('#set-reset'); r.textContent = 'Reset ' + S.player.name + '’s progress'; r.dataset.armed = '';
     openOverlay('parent');
+  }
+  function fillVoices() {
+    var sel = $('#set-voice'), list = A.voices(), current = A.voiceName(), note = $('#set-voice-note');
+    sel.innerHTML = '';
+    var auto = el('option'); auto.value = ''; auto.textContent = 'Best available (automatic)'; sel.appendChild(auto);
+    list.forEach(function (v) {
+      var o = el('option'); o.value = v.name;
+      o.textContent = v.name.replace(/\s*\(English.*?\)|\s+-\s+English.*$/i, '') + (v.british ? ' · British' : '') + (v.natural ? ' · natural' : '');
+      sel.appendChild(o);
+    });
+    sel.value = save.settings.voice || '';
+    if (sel.value !== (save.settings.voice || '')) sel.value = '';
+    sel.disabled = !list.length;
+    var top = list[0];
+    if (!list.length) note.textContent = 'This device has no talking voice, so the game shows its words instead.';
+    else if (top.british && top.natural) note.textContent = 'Using “' + current + '”, a natural British voice.';
+    else if (top.british) note.textContent = 'Using “' + current + '”. For a warmer, more lifelike narrator, play in Microsoft Edge, or add an “Enhanced” or “Premium” British voice in this device’s speech settings.';
+    else note.textContent = 'This device has no British voice. Using “' + current + '”. Microsoft Edge includes lifelike British voices.';
   }
   function describeMode() {
     var now = H.mode === 'speech' ? 'checking each word with speech recognition' : H.mode === 'voice' ? 'listening for any voice' : 'taps only';
@@ -565,6 +584,11 @@
     $('#set-readback').addEventListener('change', function () { save.settings.readBack = this.checked; persist(); });
     $('#set-music').addEventListener('change', function () { save.settings.music = this.checked; persist(); A.setMusic(this.checked); });
     $('#set-zed').addEventListener('change', function () { save.settings.zed = this.checked; persist(); });
+    $('#set-voice').addEventListener('change', function () {
+      save.settings.voice = this.value; persist(); A.setVoice(this.value); fillVoices();
+      say('Hello! I am your reading buddy. Shall we read a story?', { show: false });
+    });
+    $('#set-voice-try').addEventListener('click', function () { say('Hello! I am your reading buddy. Shall we read a story?', { show: false }); });
     $('#set-mode').addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
       save.settings.mode = b.dataset.v; persist(); setSeg('set-mode', b.dataset.v);
@@ -1189,6 +1213,8 @@
   function init() {
     buildLogo(); buildHome(); setTheme('home');
     A.setMusic(save.settings.music);
+    A.setVoice(save.settings.voice || '');
+    A.onVoices(function () { if (!$('#parent').hidden) fillVoices(); });
     A.music.start('home');
 
     document.addEventListener('pointerdown', function () { A.unlock(); }, { once: false, passive: true });
