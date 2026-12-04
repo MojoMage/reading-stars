@@ -26,6 +26,7 @@
 body[data-player="zain"]  { --accent: #ff5a4e; --accent-ink: #fff; }
 body[data-player="emaan"] { --accent: #ff5fa8; --accent-ink: #fff; }
 body[data-player="hamza"] { --accent: #e8413a; --accent-ink: #fff; }
+body[data-player="hasan"] { --accent: #1f9d55; --accent-ink: #fff; }
 
 * { box-sizing: border-box; }
 html { height: 100%; -webkit-text-size-adjust: 100%; }
@@ -87,6 +88,29 @@ h1, h2, h3, p { margin: 0; }
     linear-gradient(#ffd23f, #ffd23f) 0 calc(100% - 34px) / 100% 10px no-repeat,
     linear-gradient(90deg, transparent calc(50% - 5px), rgba(232,65,58,.75) calc(50% - 5px) calc(50% + 5px), transparent calc(50% + 5px)),
     linear-gradient(#bfe6ff, #f4fbff 45%);
+}
+.theme-p-hasan, body[data-theme="p-hasan"] {
+  --tint: #2fae65;
+  --art:
+    radial-gradient(circle at 50% 50%, transparent 0 calc(19vmin - 5px), rgba(255,255,255,.7) calc(19vmin - 5px) 19vmin, transparent calc(19vmin + 1px)),
+    linear-gradient(90deg, transparent calc(50% - 3px), rgba(255,255,255,.7) calc(50% - 3px) calc(50% + 3px), transparent calc(50% + 3px)),
+    repeating-linear-gradient(90deg, #36b96c 0 10vw, #2ea961 10vw 20vw);
+}
+/* Hasan */
+.theme-london, body[data-theme="london"] {
+  --tint: #5d6f8f;
+  --art:
+    repeating-linear-gradient(100deg, transparent 0 22px, rgba(255,255,255,.14) 22px 24px),
+    linear-gradient(#2b3350, #2b3350) 0 100% / 100% 30px no-repeat,
+    linear-gradient(90deg, #47526f 0 9%, transparent 9% 13%, #3f4a66 13% 27%, transparent 27% 30%, #4b5674 30% 41%, transparent 41% 46%, #414c69 46% 63%, transparent 63% 67%, #4a5573 67% 80%, transparent 80% 84%, #3f4a66 84%) 0 calc(100% - 30px) / 100% 26% no-repeat,
+    linear-gradient(#8d9bb5, #c3ccdb);
+}
+.theme-dawn, body[data-theme="dawn"] {
+  --tint: #e59a6a;
+  --art:
+    radial-gradient(circle at 50% 64%, #fff3c4 0 7vmin, rgba(255,243,196,.35) 7vmin 15vmin, transparent 15.2vmin),
+    linear-gradient(transparent 0 62%, rgba(255,255,255,.55) 62% 66%, transparent 70%),
+    linear-gradient(#5b6ea6 0, #f2a37c 52%, #ffd9a6 64%, #3fa765 64%);
 }
 /* Zain */
 .theme-garage, body[data-theme="garage"] {
@@ -273,7 +297,7 @@ h1, h2, h3, p { margin: 0; }
   font-size: clamp(1.15rem, 3vw, 1.7rem); font-weight: 600; background: #fff; border: 3px solid var(--ink); border-radius: 999px; box-shadow: 0 4px 0 var(--ink);
 }
 
-.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2.4vw, 30px); width: min(1040px, 100%); align-items: stretch; }
+.cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(12px, 2vw, 26px); width: min(1220px, 100%); align-items: stretch; }
 .pcard {
   position: relative; display: grid; justify-items: center; align-content: start; gap: .25rem;
   padding: 0 14px 22px; border: var(--line); border-radius: 30px; background: #fff; box-shadow: 0 9px 0 var(--ink);
@@ -288,8 +312,9 @@ h1, h2, h3, p { margin: 0; }
 .pcard-zain .pcard-art  { background: repeating-conic-gradient(#1b2145 0 25%, #fff 0 50%) 0 0 / 34px 34px; }
 .pcard-emaan .pcard-art { background: radial-gradient(circle, #fff 20%, transparent 21%) 0 0 / 30px 30px, #ff8cc4; }
 .pcard-hamza .pcard-art { background: linear-gradient(90deg, #e8413a 0 22%, #fff 22% 78%, #e8413a 78%); }
+.pcard-hasan .pcard-art { background: repeating-linear-gradient(90deg, #36b96c 0 34px, #2ea961 34px 68px); }
 .pcard-art > span { display: inline-block; filter: drop-shadow(0 5px 0 rgba(27,33,69,.28)); }
-.pcard-name { font-family: var(--read); font-weight: 700; font-size: clamp(1.9rem, 5vw, 3.1rem); line-height: 1.1; }
+.pcard-name { font-family: var(--read); font-weight: 700; font-size: clamp(1.7rem, 4vw, 3rem); line-height: 1.1; }
 .pcard-blurb { font-size: clamp(1rem, 2vw, 1.25rem); font-weight: 600; opacity: .8; }
 .pcard-icons { font-size: clamp(1.25rem, 3vw, 1.9rem); letter-spacing: .1em; margin-top: .2rem; white-space: nowrap; }
 .pcard-stars { margin-top: .5rem; padding: .15em .9em; border: 3px solid var(--ink); border-radius: 999px; background: var(--sun); font-weight: 700; font-size: 1rem; }
@@ -474,6 +499,14 @@ body.talking .mic .mic-ring { animation: none; border-color: transparent; }
 .sentence.len-m { font-size: clamp(1.9rem, 7.4vmin, 4rem); max-width: 26ch; }
 .sentence.len-l { font-size: clamp(1.5rem, 6.4vmin, 3.4rem); max-width: 30ch; text-align: left; }
 .sentence.len-xl { font-size: clamp(1.35rem, 5.6vmin, 3rem); max-width: 33ch; text-align: left; }
+/* paragraphs (Hasan's novel): book-like text, the current word still marked */
+.sentence.len-p { font-size: clamp(1.15rem, 4.1vmin, 2rem); max-width: 60ch; text-align: left; line-height: 1.62; }
+.read-view.is-para { gap: clamp(4px, 1.4vh, 14px); }
+.read-view.is-para .scene { font-size: clamp(2rem, 8vmin, 3.6rem); }
+.sentence.len-p .word { padding: 0 .1em; margin: 0; border-width: 2px; }
+.sentence.len-p .word.now { transform: none; box-shadow: 0 2px 0 var(--ink); }
+.chapter-no { display: block; font-family: var(--ui); font-size: .5em; font-weight: 600; opacity: .7; }
+.unit.shut { background: #f6f7fb; color: rgba(27,33,69,.55); border-color: rgba(27,33,69,.4); box-shadow: none; }
 .word {
   display: inline-block; padding: 0 .18em; margin: .06em 0; border: 3px solid transparent; border-radius: .36em;
   transition: background .15s, color .15s, transform .15s;
@@ -555,8 +588,9 @@ body[data-mode="tap"] .btn-assist { width: 84px; height: 84px; font-size: 2.5rem
 .switch input:checked + span { background: var(--grass); }
 .switch input:checked + span::after { transform: translateX(28px); }
 .switch input:focus-visible + span { outline: 4px solid var(--sky); outline-offset: 2px; }
-.voice-row { display: flex; gap: 10px; align-items: center; }
-.voice-row select { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 .7em; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+.parent-card > * { min-width: 0; }
+.voice-row { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.voice-row select { flex: 1 1 0; width: 0; min-width: 0; min-height: 46px; padding: 0 .7em; font: inherit; font-weight: 600; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
 .voice-row .btn-chip { flex: none; }
 .parent-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .about-card { justify-items: stretch; width: min(640px, 100%); }
@@ -608,6 +642,7 @@ body[data-mode="tap"] .btn-assist { width: 84px; height: 84px; font-size: 2.5rem
   .sentence.len-m { font-size: clamp(1.9rem, 9.6vw, 3.2rem); max-width: 15ch; }
   .sentence.len-l { font-size: clamp(1.5rem, 7.6vw, 2.5rem); max-width: 20ch; }
   .sentence.len-xl { font-size: clamp(1.35rem, 6.6vw, 2.2rem); max-width: 23ch; }
+  .sentence.len-p { font-size: clamp(1.1rem, 5.3vw, 1.5rem); max-width: none; line-height: 1.55; }
   .dock { grid-template-columns: 1fr; grid-template-areas: 'talk' 'ctl' 'heard'; gap: 8px; }
   .dock-ctl { justify-content: center; gap: 20px; }
   .choices { gap: 14px; }
@@ -639,7 +674,10 @@ body[data-mode="tap"] .btn-assist { width: 84px; height: 84px; font-size: 2.5rem
   .home-head { padding-top: 0; }
   .logo { font-size: clamp(1.4rem, 9vh, 2.4rem); }
   .home-sub { margin-top: 6px; font-size: 1.1rem; }
-  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+  .sentence.len-p { font-size: clamp(.95rem, 5.4vh, 1.3rem); line-height: 1.42; max-width: none; align-self: center; }
+  .read-view.is-para .scene { display: none; }
+  .read-view.is-para { grid-template-columns: 1fr; }
   .pcard-art { font-size: 2.6rem; padding: 8px 0 6px; }
   .pcard-icons, .home-note .note-text { display: none; }
   .home-note { padding: 0 .8em; font-size: .9rem; }
@@ -700,4 +738,25 @@ body[data-mode="tap"] .btn-assist { width: 84px; height: 84px; font-size: 2.5rem
   .pcard-icons { margin-bottom: 4px; }
   .home-note { font-size: .82rem; padding: .3em .8em; line-height: 1.3; }
   .home-note .linkish { min-height: 30px; }
+}
+
+/* four player cards: two by two on tablets held upright */
+@media (min-width: 721px) and (max-width: 1000px) and (min-height: 700px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(640px, 100%); }
+  .pcard-art { font-size: 4rem; padding: 12px 0 10px; }
+}
+/* four stacked cards on a phone need to be compact */
+@media (max-width: 720px) and (min-height: 481px) {
+  .cards { gap: 10px; }
+  .pcard-art { width: 86px; font-size: 2.7rem; padding: 8px 0; }
+  .pcard-name { font-size: 1.7rem; }
+  .pcard-icons { font-size: 1.1rem; margin-bottom: 4px; }
+}
+/* very small phones: paragraphs take the whole sheet */
+@media (max-width: 720px) and (max-height: 700px) and (orientation: portrait) {
+  .read-view.is-para .scene { display: none; }
+  .sentence.len-p { font-size: clamp(1.02rem, 4.9vw, 1.25rem); line-height: 1.45; }
+  .home-note .note-text { display: none; }
+  .home-note { padding: 0 .8em; }
+  .pcard-art { font-size: 2.4rem; padding: 6px 0; }
 }

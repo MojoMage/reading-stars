@@ -1,6 +1,6 @@
 # Reading Stars
 
-A talking, listening ABC and first-reading game for three young players. It runs in a
+A talking, listening ABC and reading game for four young players. It runs in a
 browser on a laptop, tablet or phone. No install, no accounts, no build step.
 
 **Play:** https://mojomage.github.io/reading-stars/
@@ -12,6 +12,8 @@ browser on a laptop, tablet or phone. No install, no accounts, no build step.
 | **Zain** | Meets each letter with a picture and a sound, says the picture word, says the letter name, then plays a tapping game. | 8 stages: Car Garage (A–D), Hockey Rink (E–H), Soccer Field (I–L), Truck Yard (M–P), Race Track (Q–T), Snowy Road (U–W), Big Stadium (X–Z), ABC Grand Prix (mixed review) |
 | **Emaan** | Reads short stories aloud. The word to read is highlighted; when it is heard, the next one lights up. | 6 levels × 3 stories, from "I see a hat." up to 12-word sentences |
 | **Hamza** | The same reading game, starting harder and going further. | 6 levels × 3 stories about hockey, soccer, baseball, karate and Canada |
+
+| **Hasan** | Reads a serial novel aloud, a paragraph at a time: *Leo K. Doyle: The Open Door*, about a ten-year-old Canadian hockey kid on trial at a London football academy, with his pet lizard Messi. | 6 parts × 3 chapters (about 4,500 words), unlocked in order; each chapter opens with a spoken recap |
 
 Each stage takes about three to five minutes and ends with stars and a sticker.
 
@@ -62,6 +64,7 @@ and GitHub Pages redeploys.
 index.html        page shell and all screens
 css/style.css     look and layout (laptop, tablet, phone, portrait and landscape)
 js/content.js     players, letters, stories
+js/story-leo.js   Hasan's serial novel (add new parts at the bottom to continue it)
 js/match.js       child-speech word matching and sentence following
 js/speech.js      speech recogniser wrapper, microphone level detector, mode switching
 js/audio.js       sound effects and music (Web Audio), talking voice (browser text-to-speech)

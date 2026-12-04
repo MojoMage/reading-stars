@@ -48,7 +48,7 @@ const state = page => page.evaluate(() => {
   const S = window.RS.game.state, p = S.prompt;
   return { screen: S.screen, mode: window.RS.Hear.mode, reward: !document.getElementById('reward').hidden,
     kind: p ? p.kind : null, expect: p && p.expect ? p.expect() : null, rest: p && p.rest ? p.rest() : null, listening: !!window.__sr,
-    talking: document.body.classList.contains('talking') };
+    talking: document.body.classList.contains('talking'), count: document.getElementById('hud-count').textContent, total: document.querySelectorAll('#sheet .word').length };
 });
 
 // Looks for content that is cut off, off-screen or overlapping on whatever screen is showing.
@@ -103,7 +103,7 @@ const audit = page => page.evaluate(() => {
     if (vis(count) && vis(goal) && hit(R(goal), R(count))) out.push('goal icon overlaps the counter');
     if (hit(R(runner), R(exit))) out.push('runner overlaps the exit button');
     // font legibility
-    if (se) { const fs = parseFloat(getComputedStyle(se).fontSize); if (fs < 20) out.push('sentence text small: ' + fs + 'px'); }
+    if (se) { const fs = parseFloat(getComputedStyle(se).fontSize); if (fs < (se.classList.contains('len-p') ? 16 : 20)) out.push('sentence text small: ' + fs + 'px'); }
   }
   if (screen.id === 'map') {
     const list = document.getElementById('map-list');
@@ -156,9 +156,11 @@ async function playStage(page, tag, style) {
     if (s.reward) { await sleep(700); await check(page, tag + ' reward', true); return Date.now() - t0; }
     if (s.screen !== 'play') throw new Error(tag + ': left play screen for ' + s.screen);
     const key = s.kind + '|' + s.expect + '|' + (s.rest ? s.rest.length : '');
-    if (s.kind && !audited.has(key) && !s.talking) {
-      audited.add(key); await sleep(330);           // let transitions settle before measuring
-      if (process.env.GALLERY && audited.size === 2) await page.screenshot({ path: path.join(SHOTS, 'g-' + tag.replace(/[^a-z0-9]+/gi, '-') + '.png') });
+    // long paragraphs: measure the page a few times, not once per word
+    const akey = s.kind === 'read' && s.total > 18 ? 'read|' + s.count + '|' + Math.floor(s.rest.length / 16) : key;
+    if (s.kind && !audited.has(akey) && !s.talking) {
+      audited.add(akey); await sleep(330);           // let transitions settle before measuring
+      if (process.env.GALLERY && audited.size === (process.env.GSHOT ? +process.env.GSHOT : 2)) await page.screenshot({ path: path.join(SHOTS, 'g-' + tag.replace(/[^a-z0-9]+/gi, '-') + '.png') });
       const bad = await check(page, tag + ' ' + s.kind + ' "' + s.expect + '"', shots < 3);
       if (bad) shots++;
     }
@@ -204,9 +206,10 @@ const only = process.env.ONLY ? process.env.ONLY.split(',') : null;
     const plan = {
       zain: [[0, 'good'], [1, 'mixed'], [5, 'good'], [6, 'good'], [7, 'mixed']],
       emaan: [[0, 0, 'good'], [0, 2, 'mixed'], [2, 1, 'good'], [4, 2, 'mixed'], [5, 0, 'good'], [5, 2, 'taps']],
-      hamza: [[0, 0, 'mixed'], [1, 1, 'good'], [3, 0, 'good'], [4, 0, 'mixed'], [5, 0, 'good'], [5, 1, 'good']]
+      hamza: [[0, 0, 'mixed'], [1, 1, 'good'], [3, 0, 'good'], [4, 0, 'mixed'], [5, 0, 'good'], [5, 1, 'good']],
+      hasan: [[0, 0, 'good'], [1, 0, 'mixed'], [2, 2, 'good'], [4, 2, 'good'], [5, 2, 'mixed'], [3, 1, 'taps']]   // taps last: it switches the game out of word checking
     };
-    for (const who of ['zain', 'emaan', 'hamza']) {
+    for (const who of (process.env.WHO ? process.env.WHO.split(',') : ['zain', 'emaan', 'hamza', 'hasan'])) {
       await soundCheck(page, who); await sleep(150);
       await check(page, `${size.tag} ${who} map`, true);
       await page.evaluate(() => { window.RS.game.state.openAll = true; });

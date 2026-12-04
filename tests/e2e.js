@@ -410,6 +410,36 @@ async function soundCheck(page, who, sayHello) {
     await ctx.close();
   }
 
+  /* ---------- 10b. Hasan's serial novel: chapters in order, recap spoken, no read-back */
+  console.log('\n[10b] Hasan · serial story');
+  {
+    const { ctx, page, errors } = await newPage(browser, {});
+    ok((await page.$$eval('.pcard', e => e.length)) === 4, 'four players on the home screen');
+    await soundCheck(page, 'hasan');
+    ok((await page.$$eval('.wcard', e => e.length)) === 6 && (await page.$$eval('.unit', e => e.length)) === 18, 'six parts, eighteen chapters');
+    ok((await page.$$eval('.unit.shut', e => e.length)) === 17, 'only chapter one is open at first');
+    ok(/Chapter 1: The Kid Who Skated/.test(await page.textContent('#map-play-label')), 'Play button names the chapter');
+    await page.click('.wcard:nth-child(1) .unit:nth-child(2)', { force: true }); await sleep(150);
+    ok((await state(page)).screen === 'map', 'a later chapter cannot be opened early');
+    await page.click('#map-play', { force: true });
+    await playStage(page, 'fluent', 'desktop-hasan');
+    await sleep(2300);
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-reward-hasan.png') });
+    const msg = await page.textContent('#reward-msg');
+    ok(/chapter 2: The Email/.test(msg), 'reward points to the next chapter: ' + msg);
+    const spoken = await page.evaluate(() => window.__spoken);
+    ok(spoken.some(t => /^Chapter 1\. The Kid Who Skated\./.test(t)) && spoken.some(t => /begins in a small Canadian town/.test(t)), 'chapter title and recap are spoken');
+    ok(!spoken.some(t => /^In Pine Harbour, winter arrived/.test(t)), 'paragraphs are not read back to him');
+    await page.click('#reward-next', { force: true });
+    await playStage(page, 'word');
+    await sleep(300);
+    await page.click('#reward-map', { force: true }); await sleep(200);
+    ok((await page.$$eval('.unit.shut', e => e.length)) === 15, 'two chapters read, the third is open');
+    await page.screenshot({ path: path.join(SHOTS, 'desktop-map-hasan.png') });
+    ok(errors.length === 0, 'no page errors: ' + errors.join('; '));
+    await ctx.close();
+  }
+
   /* ---------- 11. Realistic streaming: growing interim text, revisions, dropped words, repeats */
   console.log('\n[11] streaming recogniser behaviour (interim revisions, dropped words, duplicate finals)');
   {

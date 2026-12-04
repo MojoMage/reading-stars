@@ -90,8 +90,10 @@
           units: [{ id: st.id, title: st.name, sticker: st.sticker, stage: st }] };
       });
     }
+    var chapter = 0;
     return RS.WORLDS[p.id].map(function (w, i) {
-      return { id: w.id, name: w.name, icon: w.icon, theme: w.theme, sub: 'Level ' + (i + 1), units: w.stories };
+      if (p.serial) w.stories.forEach(function (st) { st.chapter = ++chapter; });
+      return { id: w.id, name: w.name, icon: w.icon, theme: w.theme, sub: (p.serial ? 'Part ' : 'Level ') + (i + 1), units: w.stories };
     });
   }
   function nextRef() {
@@ -480,8 +482,12 @@
 
     var list = $('#map-list'); list.innerHTML = '';
     var currentCard = null;
+    // A serial story opens one chapter at a time: everything read so far, plus the next one.
+    var reach = 0;
+    if (p.serial) ws.forEach(function (w) { w.units.forEach(function (u) { if (pd.done[u.id] && u.chapter > reach) reach = u.chapter; }); });
     ws.forEach(function (w, wi) {
       var open = S.openAll || wi <= pd.unlocked;
+      if (p.serial) open = S.openAll || w.units[0].chapter <= reach + 1;
       var card = el('div', 'wcard theme-' + w.theme + (open ? '' : ' locked') + (wi === next.w ? ' current' : ''));
       card.innerHTML = '<div class="wcard-head"><span class="wcard-icon">' + w.icon + '</span><div><h3>' + esc(w.name) + '</h3><p>' + esc(w.sub) + '</p></div>' +
         (open ? '' : '<span class="wcard-lock" aria-label="locked">🔒</span>') + '</div>';
@@ -489,15 +495,17 @@
       w.units.forEach(function (u, ui) {
         var d = pd.done[u.id];
         var isNext = wi === next.w && ui === next.s;
-        var b = el('button', 'unit' + (d ? ' done' : '') + (isNext ? ' next' : ''));
+        var unitOpen = open && (!p.serial || S.openAll || u.chapter <= reach + 1);
+        var b = el('button', 'unit' + (d ? ' done' : '') + (isNext ? ' next' : '') + (unitOpen ? '' : ' shut'));
         b.type = 'button';
-        b.innerHTML = '<span class="unit-title">' + (isNext ? '▶ ' : '') + (p.kind === 'letters' ? 'Play' : esc(u.title)) + '</span>' +
-          '<span class="unit-stars">' + starsHTML(d ? d.stars : 0) + '</span>';
+        b.innerHTML = '<span class="unit-title">' + (isNext ? '▶ ' : '') + (p.kind === 'letters' ? 'Play' : (p.serial ? u.chapter + '. ' : '') + esc(u.title)) + '</span>' +
+          '<span class="unit-stars">' + (unitOpen ? starsHTML(d ? d.stars : 0) : '🔒') + '</span>';
         b.addEventListener('click', function () {
-          if (!open) {
+          if (!unitOpen) {
             card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
             A.sfx('nope');
-            toast('This one opens after the stage before it. Grown-ups can open any stage: press and hold “Grown-ups”.');
+            toast(p.serial ? 'This chapter opens when the one before it has been read. Grown-ups can open any chapter: press and hold “Grown-ups”.'
+              : 'This one opens after the stage before it. Grown-ups can open any stage: press and hold “Grown-ups”.');
             return;
           }
           startUnit(wi, ui);
@@ -509,7 +517,7 @@
       if (wi === next.w) currentCard = card;
     });
     var nu = ws[next.w].units[next.s];
-    $('#map-play-label').textContent = p.kind === 'letters' ? 'Play ' + nu.title : 'Read “' + nu.title + '”';
+    $('#map-play-label').textContent = p.kind === 'letters' ? 'Play ' + nu.title : p.serial ? 'Chapter ' + nu.chapter + ': ' + nu.title : 'Read “' + nu.title + '”';
     if (currentCard && currentCard.scrollIntoView) { try { currentCard.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
   }
 
@@ -917,7 +925,8 @@
     sheet.innerHTML = '<div class="read-view"><div class="scene">' + page[1] + '</div><p class="sentence"></p></div>';
     var line = $('.sentence', sheet);
     var n = words.length;
-    line.classList.add(n <= 5 ? 'len-s' : n <= 8 ? 'len-m' : n <= 12 ? 'len-l' : 'len-xl');
+    line.classList.add(n <= 5 ? 'len-s' : n <= 8 ? 'len-m' : n <= 12 ? 'len-l' : n <= 18 ? 'len-xl' : 'len-p');
+    if (n > 18) $('.read-view', sheet).classList.add('is-para');
     words.forEach(function (w) {
       w.el = el('span', 'word');
       w.el.textContent = w.raw;
@@ -961,7 +970,7 @@
           e.classList.add('done', 'pop');
           if (st === 'helped') e.classList.add('was-helped');
         }
-        A.sfx('pop');
+        if (n <= 18) A.sfx('pop');            // a pop per word is too much inside a paragraph
         pos = to; attempts = 0; idleStage = 0; advancedThisSeg = true; lastHeard = '';
         if (pos >= n) return finish();
         mark(); arm();
@@ -1076,9 +1085,17 @@
     var p = S.player, pages = unit.pages, stats = { good: 0, total: 0 };
     var tip = H.mode === 'tap' ? 'Read the yellow word out loud, then tap 👍' : 'Read the yellow word out loud.';
     setProgress(0, pages.length);
-    $('#sheet').innerHTML = '<div class="read-view"><div class="scene">' + unit.sticker + '</div><p class="sentence len-s"><b>' + esc(unit.title) + '</b></p></div>';
-    await say(unit.title + '. ' + (S.pd.readTip ? 'Here we go!' : 'Read the yellow word out loud.'), { show: unit.title });
-    if (!alive(run)) return;
+    var heading = p.serial ? '<span class="chapter-no">Chapter ' + unit.chapter + '</span>' : '';
+    $('#sheet').innerHTML = '<div class="read-view"><div class="scene">' + unit.sticker + '</div><p class="sentence len-s">' + heading + '<b>' + esc(unit.title) + '</b></p></div>';
+    if (p.serial) {
+      await say('Chapter ' + unit.chapter + '. ' + unit.title + '.', { show: 'Chapter ' + unit.chapter + ': ' + unit.title });
+      if (!alive(run)) return;
+      if (unit.recap) { await say((unit.chapter > 1 ? 'The story so far. ' : '') + unit.recap, { show: unit.recap }); if (!alive(run)) return; }
+      if (!S.pd.readTip) { await say('Read the yellow word out loud.'); if (!alive(run)) return; }
+    } else {
+      await say(unit.title + '. ' + (S.pd.readTip ? 'Here we go!' : 'Read the yellow word out loud.'), { show: unit.title });
+      if (!alive(run)) return;
+    }
     S.pd.readTip = true;
 
     for (var i = 0; i < pages.length; i++) {
@@ -1093,7 +1110,7 @@
       var scene = $('#sheet .scene'); if (scene) scene.classList.add('cheer');
       setProgress(i + 1, pages.length);
       setBubble(pick(p.praise.concat(RS.PRAISE)));
-      if (save.settings.readBack) await readBack(words, pages[i][0]); else await sleep(700);
+      if (save.settings.readBack && p.readBack !== false) await readBack(words, pages[i][0]); else await sleep(900);
       if (!alive(run)) return;
     }
     finishUnit(run, stats.total ? stats.good / stats.total : 1);
@@ -1119,6 +1136,11 @@
       return { ref: { w: w + 1, s: f < 0 ? 0 : f }, why: 'up' };
     }
     if (p.kind === 'letters') return up();
+    if (p.serial) {
+      if (s + 1 < ws[w].units.length) return { ref: { w: w, s: s + 1 }, why: 'chapter' };
+      if (w + 1 < ws.length) return { ref: { w: w + 1, s: 0 }, why: 'chapter' };
+      return { ref: { w: 0, s: 0 }, why: 'book' };
+    }
 
     var measured = H.mode === 'speech';
     var und = firstUndone(w);
@@ -1147,6 +1169,8 @@
     var msg;
     if (rec.why === 'up') msg = (p.kind === 'letters' ? 'Next stop: ' : 'Level up! Next stop: ') + nextWorld.name + '.';
     else if (rec.why === 'same') msg = 'Next story: ' + nextUnit.title + '.';
+    else if (rec.why === 'chapter') msg = 'Next, chapter ' + nextUnit.chapter + ': ' + nextUnit.title + '.';
+    else if (rec.why === 'book') msg = 'You have read the whole book! Start again, or pick a favourite chapter.';
     else if (rec.why === 'down') msg = 'Let\'s warm up with an easier story next.';
     else if (rec.why === 'finished') msg = 'You finished the whole map! Play your favourites again.';
     else msg = 'Let\'s read one more here.';
@@ -1158,7 +1182,7 @@
     var brk = $('#reward-break');
     brk.hidden = S.played < 2;
     brk.textContent = 'That is ' + numWord(S.played) + ' done today. Time for a wiggle break?';
-    $('#reward-next-label').textContent = rec.why === 'finished' ? 'Play again' : (p.kind === 'letters' ? nextUnit.title : nextUnit.title);
+    $('#reward-next-label').textContent = rec.why === 'finished' ? 'Play again' : rec.why === 'book' ? 'Read it again' : rec.why === 'chapter' ? 'Chapter ' + nextUnit.chapter : nextUnit.title;
     $('#reward-next').onclick = function () { startUnit(rec.ref.w, rec.ref.s); };
     $('#reward-again').onclick = function () { startUnit(cur.w, cur.s); };
 

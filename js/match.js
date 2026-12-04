@@ -29,14 +29,23 @@
     ['plane', 'plain'], ['week', 'weak'], ['wait', 'weight'], ['night', 'knight'], ['not', 'knot'],
     ['bear', 'bare'], ['dear', 'deer'], ['hi', 'high', 'hey'], ['so', 'sew'], ['threw', 'through'],
     ['passed', 'past'], ['mist', 'missed'], ['oh', 'o', 'owe'], ['okay', 'ok'], ['colour', 'color'],
-    ['colours', 'colors'], ['favourite', 'favorite'], ['mom', 'mum'], ['the', 'da', 'duh', 'thee'],
+    ['colours', 'colors'], ['favourite', 'favorite'], ['the', 'da', 'duh', 'thee'],
     ['and', 'an', 'n'], ['its', 'is'], ['im', 'am'], ['yeah', 'ya', 'yah'], ['yum', 'yummy', 'young'],
     ['toes', 'tows'], ['bow', 'bough'], ['rolls', 'roles'], ['roar', 'raw'], ['steel', 'steal'],
     ['won', 'one'], ['piece', 'peace'], ['some', 'sum'], ['great', 'grate'], ['whether', 'weather'],
     ['goalie', 'goaly'], ['mitt', 'mit'], ['mitts', 'mits', 'mittens'], ['ya', 'yeah'], ['zed', 'zee', 'z'],
     ['zain', 'zane', 'zayn', 'zen', 'zayne', 'sane', 'saying', 'zion'],
     ['emaan', 'iman', 'eman', 'imaan', 'emon', 'amman', 'amen', 'imam', 'human', 'emma', 'eamon'],
-    ['hamza', 'hamsa', 'hamzah', 'homza', 'hansa', 'hamster', 'amza', 'hums']
+    ['hamza', 'hamsa', 'hamzah', 'homza', 'hansa', 'hamster', 'amza', 'hums'],
+    ['hasan', 'hassan', 'hasson', 'hussan', 'hasaan'],
+    ['leo', 'lio', 'leeo'], ['leos', 'leo'], ['doyle', 'doyal', 'doil', 'boyle', 'dial'],
+    ['messi', 'messy', 'macy', 'messie', 'missy'], ['messis', 'messi', 'messy', 'messys'],
+    ['k', 'kay', 'okay'], ['kieran', 'kiran', 'kieron', 'keiran', 'ciaran', 'kyran', 'karen'],
+    ['granda', 'grandad', 'grandpa', 'granddad', 'grandma', 'grander'], ['grandas', 'grandads', 'grandpas', 'granda'],
+    ['kofi', 'coffee', 'kofie', 'coffey'], ['kofis', 'coffees', 'kofi'], ['amara', 'amira', 'tamara', 'a mara'],
+    ['nora', 'norah'], ['freddie', 'freddy', 'ready'], ['kingsbridge', 'kingbridge', 'knightsbridge'],
+    ['ashdown', 'ashton', 'ashdowns'], ['ashdowns', 'ashdown'], ['aeroplane', 'airplane'], ['mom', 'mum', 'mam'],
+    ['metres', 'meters'], ['kilometres', 'kilometers'], ['grey', 'gray'], ['practise', 'practice'], ['oclock', 'clock']
   ];
   var HOMO = {};
   HOMOPHONES.forEach(function (group, gi) {
@@ -46,6 +55,19 @@
   // Small words recognisers often drop; the reader isn't held up waiting for them.
   var SKIPPABLE = { a: 1, an: 1, the: 1, i: 1, is: 1, it: 1, in: 1, on: 1, to: 1, of: 1, at: 1, and: 1, my: 1, am: 1, up: 1, we: 1, he: 1 };
 
+  var ONES = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+    'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+  var TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+  /** "41" -> "forty one", "250" -> "two hundred and fifty". Leaves anything bigger alone. */
+  function numberWords(d) {
+    if (d.length > 3 || (d.length > 1 && d.charAt(0) === '0')) return NUM[d] || d;
+    var n = parseInt(d, 10), out = [];
+    if (n >= 100) { out.push(ONES[Math.floor(n / 100)], 'hundred'); n = n % 100; if (n) out.push('and'); else return out.join(' '); }
+    if (n < 20) out.push(ONES[n]);
+    else { out.push(TENS[Math.floor(n / 10)]); if (n % 10) out.push(ONES[n % 10]); }
+    return out.join(' ');
+  }
+
   /** Break recogniser output into comparable tokens. */
   function tokens(text) {
     if (!text) return [];
@@ -53,7 +75,8 @@
     if (s.normalize) s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     return s.replace(/[\u2019']/g, '')
       .replace(/\b\d+(st|nd|rd|th)\b/g, function (o) { return ' ' + (ORD[o] || o) + ' '; })
-      .replace(/\d+/g, function (d) { return ' ' + (NUM[d] || d) + ' '; })
+      .replace(/\b(\d{1,2}):00\b/g, '$1 oclock')
+      .replace(/\d+/g, function (d) { return ' ' + numberWords(d) + ' '; })
       .replace(/&/g, ' and ')
       .split(/[^a-z0-9*]+/)
       .filter(Boolean);
